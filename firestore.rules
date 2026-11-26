@@ -1,0 +1,267 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all unspecified reads/writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidRepresentative(data) {
+      return data.ownerUid is string && isValidId(data.ownerUid) &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+             data.bio is string && data.bio.size() <= 800 &&
+             data.segments is list && data.segments.size() >= 1 && data.segments.size() <= 10 &&
+             data.segments[0] is string && data.segments[0].size() >= 1 && data.segments[0].size() <= 40 &&
+             data.region is string && data.region.size() >= 2 && data.region.size() <= 120 &&
+             data.whatsapp is string && data.whatsapp.size() >= 5 && data.whatsapp.size() <= 30 &&
+             data.available is bool &&
+             data.published is bool &&
+             (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+             (!('website' in data) || (data.website is string && data.website.size() <= 200)) &&
+             (!('linkedin' in data) || (data.linkedin is string && data.linkedin.size() <= 200)) &&
+             (!('instagram' in data) || (data.instagram is string && data.instagram.size() <= 200)) &&
+             (!('businessEmail' in data) || (data.businessEmail is string && data.businessEmail.size() <= 120)) &&
+             (!('coreNumber' in data) || (data.coreNumber is string && data.coreNumber.size() <= 40)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBrand(data, repId) {
+      return data.ownerUid is string && isValidId(data.ownerUid) &&
+             data.representativeId is string && data.representativeId == repId &&
+             data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80 &&
+             data.published is bool &&
+             (!('segment' in data) || (data.segment is string && data.segment.size() <= 60)) &&
+             (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDocument(data, repId) {
+      return data.ownerUid is string && isValidId(data.ownerUid) &&
+             data.representativeId is string && data.representativeId == repId &&
+             data.docName is string && data.docName.size() >= 2 && data.docName.size() <= 120 &&
+             data.docType in ['CORE', 'Certificação', 'Apresentação Comercial', 'Contrato Padrão', 'Outro'] &&
+             data.docUrl is string && data.docUrl.size() >= 1 && data.docUrl.size() <= 500 &&
+             data.published is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVisitRequest(data) {
+      return data.representativeId is string && isValidId(data.representativeId) &&
+             data.representativeOwnerUid is string && isValidId(data.representativeOwnerUid) &&
+             data.representativeName is string && data.representativeName.size() >= 2 && data.representativeName.size() <= 80 &&
+             data.requesterUid is string && isValidId(data.requesterUid) &&
+             data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 100 &&
+             data.companyTaxId is string && data.companyTaxId.size() >= 4 && data.companyTaxId.size() <= 30 &&
+             data.requesterName is string && data.requesterName.size() >= 2 && data.requesterName.size() <= 80 &&
+             data.requesterRole is string && data.requesterRole.size() >= 2 && data.requesterRole.size() <= 80 &&
+             data.requesterEmail is string && data.requesterEmail.size() >= 5 && data.requesterEmail.size() <= 120 &&
+             data.requesterPhone is string && data.requesterPhone.size() >= 5 && data.requesterPhone.size() <= 30 &&
+             data.visitType in ['presencial', 'online'] &&
+             data.preferredDate is string && data.preferredDate.size() >= 4 && data.preferredDate.size() <= 30 &&
+             data.preferredTime is string && data.preferredTime.size() >= 2 && data.preferredTime.size() <= 20 &&
+             data.meetingLocation is string && data.meetingLocation.size() >= 2 && data.meetingLocation.size() <= 200 &&
+             data.objective is string && data.objective.size() >= 4 && data.objective.size() <= 600 &&
+             data.status in ['pending', 'accepted', 'declined', 'completed'] &&
+             (!('responseNote' in data) || (data.responseNote is string && data.responseNote.size() <= 400)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /representatives/{repId} {
+      allow get: if isSignedIn() && isValidId(repId) &&
+                    (existing().published == true || existing().ownerUid == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.published == true || resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isSignedIn() && isValidId(repId) &&
+                       request.auth.uid == repId &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerUid', 'fullName', 'bio', 'segments', 'region',
+                         'whatsapp', 'available', 'published', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerUid', 'fullName', 'bio', 'segments', 'region',
+                         'whatsapp', 'available', 'published', 'avatarUrl', 'website',
+                         'linkedin', 'instagram', 'businessEmail', 'coreNumber',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidRepresentative(incoming());
+
+      allow update: if isSignedIn() && isValidId(repId) &&
+                       request.auth.uid == repId &&
+                       isValidRepresentative(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt && (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['available', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fullName', 'bio', 'segments', 'region', 'whatsapp',
+                           'available', 'published', 'avatarUrl', 'website',
+                           'linkedin', 'instagram', 'businessEmail', 'coreNumber',
+                           'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && isValidId(repId) &&
+                       request.auth.uid == repId &&
+                       existing().ownerUid == request.auth.uid;
+
+      match /brands/{brandId} {
+        allow get: if isSignedIn() && isValidId(repId) && isValidId(brandId) &&
+                      (existing().published == true || existing().ownerUid == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (resource.data.published == true || resource.data.ownerUid == request.auth.uid);
+
+        allow create: if isSignedIn() && isValidId(repId) && isValidId(brandId) &&
+                         request.auth.uid == repId &&
+                         incoming().ownerUid == request.auth.uid &&
+                         isValidBrand(incoming(), repId) &&
+                         incoming().keys().hasAll([
+                           'ownerUid', 'representativeId', 'brandName', 'published', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'ownerUid', 'representativeId', 'brandName', 'segment', 'logoUrl',
+                           'published', 'createdAt', 'updatedAt'
+                         ]) &&
+                         exists(/databases/$(database)/documents/representatives/$(repId));
+
+        allow update: if isSignedIn() && isValidId(repId) && isValidId(brandId) &&
+                         request.auth.uid == repId &&
+                         isValidBrand(incoming(), repId) &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().representativeId == existing().representativeId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'brandName', 'segment', 'logoUrl', 'published', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(repId) && isValidId(brandId) &&
+                         request.auth.uid == repId &&
+                         existing().ownerUid == request.auth.uid;
+      }
+
+      match /documents/{docId} {
+        allow get: if isSignedIn() && isValidId(repId) && isValidId(docId) &&
+                      (existing().published == true || existing().ownerUid == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (resource.data.published == true || resource.data.ownerUid == request.auth.uid);
+
+        allow create: if isSignedIn() && isValidId(repId) && isValidId(docId) &&
+                         request.auth.uid == repId &&
+                         incoming().ownerUid == request.auth.uid &&
+                         isValidDocument(incoming(), repId) &&
+                         incoming().keys().hasAll([
+                           'ownerUid', 'representativeId', 'docName', 'docType', 'docUrl',
+                           'published', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'ownerUid', 'representativeId', 'docName', 'docType', 'docUrl',
+                           'published', 'createdAt', 'updatedAt'
+                         ]) &&
+                         exists(/databases/$(database)/documents/representatives/$(repId));
+
+        allow update: if isSignedIn() && isValidId(repId) && isValidId(docId) &&
+                         request.auth.uid == repId &&
+                         isValidDocument(incoming(), repId) &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().representativeId == existing().representativeId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'docName', 'docType', 'docUrl', 'published', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(repId) && isValidId(docId) &&
+                         request.auth.uid == repId &&
+                         existing().ownerUid == request.auth.uid;
+      }
+    }
+
+    match /visit_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) &&
+                    (existing().requesterUid == request.auth.uid ||
+                     existing().representativeOwnerUid == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.requesterUid == request.auth.uid ||
+                      resource.data.representativeOwnerUid == request.auth.uid);
+
+      allow create: if isSignedIn() && isValidId(requestId) &&
+                       isValidVisitRequest(incoming()) &&
+                       incoming().requesterUid == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       !('responseNote' in incoming()) &&
+                       incoming().keys().hasAll([
+                         'representativeId', 'representativeOwnerUid', 'representativeName',
+                         'requesterUid', 'companyName', 'companyTaxId', 'requesterName',
+                         'requesterRole', 'requesterEmail', 'requesterPhone', 'visitType',
+                         'preferredDate', 'preferredTime', 'meetingLocation', 'objective',
+                         'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'representativeId', 'representativeOwnerUid', 'representativeName',
+                         'requesterUid', 'companyName', 'companyTaxId', 'requesterName',
+                         'requesterRole', 'requesterEmail', 'requesterPhone', 'visitType',
+                         'preferredDate', 'preferredTime', 'meetingLocation', 'objective',
+                         'status', 'responseNote', 'createdAt', 'updatedAt'
+                       ]) &&
+                       exists(/databases/$(database)/documents/representatives/$(incoming().representativeId)) &&
+                       get(/databases/$(database)/documents/representatives/$(incoming().representativeId)).data.ownerUid == incoming().representativeOwnerUid;
+
+      allow update: if isSignedIn() && isValidId(requestId) &&
+                       isValidVisitRequest(incoming()) &&
+                       existing().representativeOwnerUid == request.auth.uid &&
+                       !(existing().status in ['declined', 'completed']) &&
+                       incoming().representativeId == existing().representativeId &&
+                       incoming().representativeOwnerUid == existing().representativeOwnerUid &&
+                       incoming().representativeName == existing().representativeName &&
+                       incoming().requesterUid == existing().requesterUid &&
+                       incoming().companyName == existing().companyName &&
+                       incoming().companyTaxId == existing().companyTaxId &&
+                       incoming().requesterName == existing().requesterName &&
+                       incoming().requesterRole == existing().requesterRole &&
+                       incoming().requesterEmail == existing().requesterEmail &&
+                       incoming().requesterPhone == existing().requesterPhone &&
+                       incoming().visitType == existing().visitType &&
+                       incoming().preferredDate == existing().preferredDate &&
+                       incoming().preferredTime == existing().preferredTime &&
+                       incoming().meetingLocation == existing().meetingLocation &&
+                       incoming().objective == existing().objective &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'responseNote', 'updatedAt']) && (
+                         (existing().status == 'pending' && incoming().status in ['accepted', 'declined']) ||
+                         (existing().status == 'accepted' && incoming().status in ['completed', 'declined'])
+                       );
+
+      allow delete: if isSignedIn() && isValidId(requestId) &&
+                       existing().requesterUid == request.auth.uid &&
+                       existing().status == 'pending';
+    }
+  }
+}

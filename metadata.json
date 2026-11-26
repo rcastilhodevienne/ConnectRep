@@ -1,0 +1,6 @@
+{
+  "name": "ConnectRep",
+  "description": "Plataforma B2B de conexão e agendamento entre representantes comerciais e empresas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

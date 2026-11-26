@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">ConnectRep</string>
+    <string name="tagline">Sua marca no lugar certo, na hora certa.</string>
+    <string name="auth_headline">Conecte-se aos melhores representantes do mercado com 1 clique.</string>
+    <string name="auth_subheadline">Expanda sua presença comercial com sinergia, visibilidade e agendamentos sem burocracia.</string>
+    <string name="sign_in_google">Entrar com Google</string>
+    <string name="role_company">Empresa</string>
+    <string name="role_representative">Representante</string>
+</resources>

@@ -1,0 +1,323 @@
+{
+  "entities": {
+    "Representative": {
+      "title": "Representative",
+      "description": "Commercial representative B2B profile listed in ConnectRep discovery.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the representative owner."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full commercial name of the representative."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Executive presentation and commercial summary."
+        },
+        "segments": {
+          "type": "array",
+          "description": "Business segments served (1 to 10 tags)."
+        },
+        "region": {
+          "type": "string",
+          "description": "Geographic service region."
+        },
+        "whatsapp": {
+          "type": "string",
+          "description": "Business WhatsApp contact number."
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Whether the representative is available for new partnerships."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the representative profile is published in the marketplace."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Optional profile avatar URL or local reference."
+        },
+        "website": {
+          "type": "string",
+          "description": "Optional portfolio or corporate website URL."
+        },
+        "linkedin": {
+          "type": "string",
+          "description": "Optional LinkedIn profile URL."
+        },
+        "instagram": {
+          "type": "string",
+          "description": "Optional Instagram handle or URL."
+        },
+        "businessEmail": {
+          "type": "string",
+          "description": "Optional corporate contact email."
+        },
+        "coreNumber": {
+          "type": "string",
+          "description": "Optional CORE registration code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "fullName",
+        "bio",
+        "segments",
+        "region",
+        "whatsapp",
+        "available",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RepresentedBrand": {
+      "title": "RepresentedBrand",
+      "description": "Brand or manufacturer represented by a commercial representative.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Authenticated UID of the representative owner."
+        },
+        "representativeId": {
+          "type": "string",
+          "description": "Parent representative document ID."
+        },
+        "brandName": {
+          "type": "string",
+          "description": "Name of the represented brand."
+        },
+        "segment": {
+          "type": "string",
+          "description": "Optional segment of the brand."
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "Optional brand logo URL or reference."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Visibility flag matching parent representative."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "representativeId",
+        "brandName",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RepresentativeDocument": {
+      "title": "RepresentativeDocument",
+      "description": "Certification, CORE credential, or commercial presentation shared by a representative.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Authenticated UID of the representative owner."
+        },
+        "representativeId": {
+          "type": "string",
+          "description": "Parent representative document ID."
+        },
+        "docName": {
+          "type": "string",
+          "description": "Title of the document."
+        },
+        "docType": {
+          "type": "string",
+          "enum": ["CORE", "Certificação", "Apresentação Comercial", "Contrato Padrão", "Outro"],
+          "description": "Document category."
+        },
+        "docUrl": {
+          "type": "string",
+          "description": "Document URL or local file reference."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Visibility flag matching parent representative."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "representativeId",
+        "docName",
+        "docType",
+        "docUrl",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VisitRequest": {
+      "title": "VisitRequest",
+      "description": "B2B visit or meeting request submitted by a company to a representative.",
+      "type": "object",
+      "properties": {
+        "representativeId": {
+          "type": "string",
+          "description": "Target representative document ID."
+        },
+        "representativeOwnerUid": {
+          "type": "string",
+          "description": "Target representative owner UID."
+        },
+        "representativeName": {
+          "type": "string",
+          "description": "Target representative display name."
+        },
+        "requesterUid": {
+          "type": "string",
+          "description": "Authenticated UID of the requesting company user."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Requesting company name."
+        },
+        "companyTaxId": {
+          "type": "string",
+          "description": "Company CNPJ or CPF."
+        },
+        "requesterName": {
+          "type": "string",
+          "description": "Contact person name."
+        },
+        "requesterRole": {
+          "type": "string",
+          "description": "Contact person role or title."
+        },
+        "requesterEmail": {
+          "type": "string",
+          "description": "Contact person email."
+        },
+        "requesterPhone": {
+          "type": "string",
+          "description": "Contact person phone or WhatsApp."
+        },
+        "visitType": {
+          "type": "string",
+          "enum": ["presencial", "online"],
+          "description": "Meeting modality."
+        },
+        "preferredDate": {
+          "type": "string",
+          "description": "Suggested meeting date."
+        },
+        "preferredTime": {
+          "type": "string",
+          "description": "Suggested meeting time."
+        },
+        "meetingLocation": {
+          "type": "string",
+          "description": "Physical address or video platform."
+        },
+        "objective": {
+          "type": "string",
+          "description": "Meeting goal and message."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined", "completed"],
+          "description": "Workflow status of the visit request."
+        },
+        "responseNote": {
+          "type": "string",
+          "description": "Optional note from representative upon status update."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "representativeId",
+        "representativeOwnerUid",
+        "representativeName",
+        "requesterUid",
+        "companyName",
+        "companyTaxId",
+        "requesterName",
+        "requesterRole",
+        "requesterEmail",
+        "requesterPhone",
+        "visitType",
+        "preferredDate",
+        "preferredTime",
+        "meetingLocation",
+        "objective",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/representatives/{repId}": {
+      "schema": {
+        "$ref": "#/entities/Representative"
+      },
+      "description": "Published commercial representative profiles keyed by owner UID."
+    },
+    "/representatives/{repId}/brands/{brandId}": {
+      "schema": {
+        "$ref": "#/entities/RepresentedBrand"
+      },
+      "description": "Brands represented by the representative."
+    },
+    "/representatives/{repId}/documents/{docId}": {
+      "schema": {
+        "$ref": "#/entities/RepresentativeDocument"
+      },
+      "description": "Certifications, CORE credentials, and commercial presentations."
+    },
+    "/visit_requests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/VisitRequest"
+      },
+      "description": "B2B visit requests exchanged between companies and representatives."
+    }
+  }
+}
